@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - master
-      - 'feature/**'
+      - "feature/**"
   pull_request:
     branches:
       - master
@@ -16,7 +16,7 @@ jobs:
 
     strategy:
       matrix:
-        go-version: [1.24]  
+        go-version: [1.27]
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -45,5 +45,4 @@ jobs:
       - name: Run linter
         uses: golangci/golangci-lint-action@v4
         with:
-          args: routy.go middlewares.go
-
+          args: routy.go middlewares.go openapi.go
