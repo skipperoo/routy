@@ -12,6 +12,7 @@ import (
 type handler struct {
 	Endpoint string
 	fn       http.HandlerFunc
+	doc      *Doc
 }
 
 // middleware defines a function that wraps an http.Handler, allowing
@@ -32,6 +33,7 @@ type Router struct {
 	handlers    []handler
 	middlewares []middleware
 	subroutes   []subroute
+	docs        *DocsConfig
 }
 
 // NewRouter creates and returns a new instance of Router
@@ -50,8 +52,12 @@ func NewRouter() *Router {
 //	r.AddHandler("/ping", func(w http.ResponseWriter, r *http.Request) {
 //		fmt.Fprintln(w, "pong")
 //	})
-func (r *Router) AddHandler(endpoint string, fn http.HandlerFunc) *Router {
-	r.handlers = append(r.handlers, handler{endpoint, fn})
+func (r *Router) AddHandler(endpoint string, fn http.HandlerFunc, opts ...RouteOption) *Router {
+	h := handler{Endpoint: endpoint, fn: fn}
+	for _, o := range opts {
+		o(&h)
+	}
+	r.handlers = append(r.handlers, h)
 	return r
 }
 
@@ -97,16 +103,31 @@ func createStack(mw []middleware) middleware {
 //
 //	http.ListenAndServe(":8080", r.Finalize())
 func (r *Router) Finalize() http.Handler {
+	var routes []route
 	for _, handler := range r.handlers {
 		r.r.HandleFunc(handler.Endpoint, handler.fn)
+		m, p := parsePattern(handler.Endpoint)
+		routes = append(routes, route{m, p, handler.doc})
 	}
 	for _, subroute := range r.subroutes {
 		prefix := strings.TrimSuffix(subroute.Path, "/")
 		strippedHandler := http.StripPrefix(prefix, subroute.Handle)
 
 		r.r.Handle(subroute.Path, strippedHandler)
+
+		// Merge routes of finalized routy subrouters, re-prefixed.
+		if f, ok := subroute.Handle.(*finalized); ok {
+			_, pp := parsePattern(prefix)
+			for _, rt := range f.routes {
+				rt.Path = pp + rt.Path
+				routes = append(routes, rt)
+			}
+		}
+	}
+	if r.docs != nil {
+		r.registerDocs(routes)
 	}
 	stack := createStack(r.middlewares)
 
-	return stack(r.r)
+	return &finalized{Handler: stack(r.r), routes: routes}
 }
