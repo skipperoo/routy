@@ -69,7 +69,8 @@ func NewRecoverMiddleware(recoverFunction RecoverFunction) *RecoverMiddleware {
 			if err := recover(); err != nil {
 				log.Printf("Caught panic: %v. Stack trace: %s\n", err, string(debug.Stack()))
 				w.WriteHeader(http.StatusInternalServerError)
-				fmt.Fprint(w, "Internal server error")
+				_, _ = fmt.Fprint(w, "Internal server error")
+
 			}
 		}
 	}

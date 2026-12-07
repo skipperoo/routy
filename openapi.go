@@ -108,7 +108,7 @@ func (r *Router) registerDocs(routes []route) {
 
 	r.r.HandleFunc("GET "+specURL, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write(spec)
+		_, _ = w.Write(spec)
 	})
 	page := scalarPage
 	if cfg.UI == "swagger" {
@@ -117,7 +117,7 @@ func (r *Router) registerDocs(routes []route) {
 	page = strings.NewReplacer("{{TITLE}}", cfg.Title, "{{SPEC}}", specURL).Replace(page)
 	r.r.HandleFunc("GET "+cfg.Path, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(page))
+		_, _ = w.Write([]byte(page))
 	})
 }
 
